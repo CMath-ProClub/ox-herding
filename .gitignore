@@ -1,0 +1,7 @@
+# local tool settings
+.claude/
+
+# handoff bundles (not part of the website)
+ALL_CODE.md
+HANDOFF.md
+*.zip

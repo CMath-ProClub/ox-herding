@@ -1,0 +1,84 @@
+/* ==========================================================================
+   text.css — the plain, printable text version (text.html).
+   Builds on style.css for palette, fonts, verse and seal styles.
+   ========================================================================== */
+
+.text-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  background: rgba(243, 237, 225, 0.94);
+  border-bottom: 1px solid var(--ink-15);
+  font-size: 1rem;
+}
+.text-nav a { color: var(--ink-80); }
+.text-nav button {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink-35);
+  border-radius: 2px;
+  padding: 0.3rem 0.9rem;
+  cursor: pointer;
+}
+.text-nav button:hover { border-color: var(--ink); }
+
+.doc {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 6rem;
+}
+.doc__header { text-align: center; margin-bottom: 2.5rem; }
+.doc__header h1 { font-size: clamp(2.1rem, 5vw, 3rem); margin: 0 0 0.4rem; }
+.doc__subtitle { font-style: italic; color: var(--ink-80); margin: 0; }
+
+.doc__stage,
+.doc__section {
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--ink-15);
+}
+.doc__stage-title,
+.doc__section h2 {
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  margin: 0 0 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.doc p { margin: 0 0 1rem; }
+
+.seal--inline {
+  position: static;
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  font-size: 0.95rem;
+}
+
+/* ---------- Print ---------- */
+@media print {
+  @page { margin: 2cm 2.2cm; }
+
+  body { background: #fff; font-size: 12pt; line-height: 1.5; }
+  body::before { display: none; } /* no paper grain on paper */
+  .text-nav { display: none; }
+
+  .doc { max-width: none; padding: 0; }
+  .doc__stage,
+  .doc__section { break-before: page; margin-top: 0; padding-top: 0; border-top: none; }
+  h2, h3 { break-after: avoid; }
+  blockquote, li { break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+
+  .panel__verse { font-size: 13pt; }
+  .seal { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .placeholder { outline: none; background: none; }
+}

@@ -1,0 +1,461 @@
+/* ==========================================================================
+   The Ten Ox-Herding Pictures — styles
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --paper: #f3ede1;
+  --paper-deep: #e9e1d0;
+  --ink: #1a1a1a;
+  --ink-80: rgba(26, 26, 26, 0.8);
+  --ink-60: rgba(26, 26, 26, 0.6);
+  --ink-35: rgba(26, 26, 26, 0.35);
+  --ink-15: rgba(26, 26, 26, 0.15);
+  --vermilion: #b23a2b; /* the ONE accent: seals + final signature only */
+
+  /* Type */
+  --font-body: "Cormorant Garamond", "EB Garamond", Georgia, serif;
+  --font-title: "Shippori Mincho", "Cormorant Garamond", serif;
+  --text-size: 1.25rem; /* 20px — comfortably above the 18px minimum */
+  --line: 1.65;
+
+  /* Motion */
+  --ease-calm: cubic-bezier(0.45, 0, 0.55, 1); /* sine.inOut */
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  font-family: var(--font-body);
+  font-size: var(--text-size);
+  line-height: var(--line);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper grain: fixed SVG-noise layer over the whole page, never blocks clicks */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4; /* (no blend mode: a fixed full-screen blend layer is costly while scrolling) */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 0.22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+main { position: relative; z-index: 1; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25; }
+
+/* ---------- "Read as text" link (fixed corner) ---------- */
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 50;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.95rem;
+  color: var(--ink-80);
+  text-decoration: none;
+  background: rgba(243, 237, 225, 0.85);
+  border: 1px solid var(--ink-15);
+  border-radius: 2px;
+  transition: color 0.3s var(--ease-calm), border-color 0.3s var(--ease-calm);
+}
+.skip-link:hover,
+.skip-link:focus-visible { color: var(--ink); border-color: var(--ink-60); }
+
+/* ---------- Intro ---------- */
+.intro {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4rem 1.5rem 7rem;
+  position: relative;
+}
+.intro__title {
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  margin: 0 0 0.5rem;
+  letter-spacing: 0.02em;
+}
+.intro__subtitle {
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  color: var(--ink-80);
+  margin: 0 0 2rem;
+}
+.intro__body { max-width: 36rem; }
+.intro__body p { margin: 0 0 1rem; }
+
+/* Scroll cue with an ink drip */
+.scroll-cue {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-60);
+  font-size: 1rem;
+  letter-spacing: 0.15em;
+  text-transform: lowercase;
+}
+.scroll-cue__drip {
+  width: 2px;
+  height: 46px;
+  background: linear-gradient(var(--ink-60), var(--ink-60)) top / 100% 0 no-repeat;
+  position: relative;
+  animation: drip-line 3.2s var(--ease-calm) infinite;
+}
+.scroll-cue__drip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 7px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--ink-80);
+  transform: translate(-50%, -4px) scale(0.2);
+  opacity: 0;
+  animation: drip-drop 3.2s var(--ease-calm) infinite;
+}
+@keyframes drip-line {
+  0%   { background-size: 100% 0; }
+  45%  { background-size: 100% 100%; }
+  100% { background-size: 100% 100%; opacity: 0; }
+}
+@keyframes drip-drop {
+  0%, 35% { opacity: 0; transform: translate(-50%, -4px) scale(0.2); }
+  50%     { opacity: 1; transform: translate(-50%, 38px) scale(1); }
+  85%     { opacity: 0; transform: translate(-50%, 58px) scale(1.15); }
+  100%    { opacity: 0; }
+}
+
+/* ---------- The journey: a sticky camera over a tall scroll track ---------- */
+.journey { position: relative; }
+
+.camera {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+.camera__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Scenes ignore the pointer except for their interactive bits (e.g. hoofprints). */
+.camera__svg {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+.camera__svg .scene { pointer-events: none; }
+.camera__svg .scene.is-interactive .hit { pointer-events: all; cursor: pointer; }
+
+/* ---------- Interaction hint + controls (bottom-left of the scene) ---------- */
+.stage-ui {
+  position: absolute;
+  left: clamp(1rem, 3vw, 2.5rem);
+  bottom: clamp(1rem, 4vh, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  z-index: 5;
+}
+.stage-ui__hint {
+  margin: 0;
+  font-size: 1rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: var(--ink-60);
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-calm);
+}
+.stage-ui__hint.is-visible { opacity: 1; }
+.stage-ui__controls { display: flex; gap: 0.6rem; }
+.stage-ui__button {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink-80);
+  background: rgba(243, 237, 225, 0.85);
+  border: 1px solid var(--ink-35);
+  border-radius: 2px;
+  padding: 0.35rem 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease-calm), background-color 0.3s var(--ease-calm);
+  animation: fade-in 1.2s var(--ease-calm);
+}
+.stage-ui__button:hover,
+.stage-ui__button:focus-visible { border-color: var(--ink); color: var(--ink); }
+.stage-ui__button[aria-pressed="true"] { background: rgba(26, 26, 26, 0.06); border-color: var(--ink-60); }
+.stage-ui__button:disabled { opacity: 0.4; cursor: default; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Stage 5 breathing guide ---------- */
+.breath {
+  position: absolute;
+  left: var(--scene-x, 30%);
+  top: calc(var(--scene-y, 70%) - 330px * var(--scene-scale, 1));
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.5s var(--ease-calm);
+}
+.breath.is-on { opacity: 1; }
+.breath__ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.breath__label {
+  margin: 0;
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--ink-80);
+  background: rgba(243, 237, 225, 0.7);
+  padding: 0 0.4rem;
+}
+
+/* ---------- Reduced motion: the paper sheet used for crossfades ---------- */
+.fade-sheet {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.panel-layer .panel {
+  position: absolute;
+  top: 0;
+  max-width: none;
+  opacity: 0;
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+
+/* ---------- Progress dots ---------- */
+.progress {
+  position: fixed;
+  right: 1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-calm);
+}
+.progress.is-visible { opacity: 1; pointer-events: auto; }
+.progress ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.progress__dot {
+  display: block;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.progress__dot::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-35);
+  transition: background-color 0.5s var(--ease-calm), border-color 0.5s var(--ease-calm), transform 0.5s var(--ease-calm);
+}
+.progress__dot.is-seen::before { background: var(--ink-35); border-color: transparent; }
+.progress__dot.is-active::before {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  transform: scale(1.25);
+}
+.progress__dot:hover::before,
+.progress__dot:focus-visible::before { border-color: var(--ink); }
+.progress__dot:focus-visible { outline: 1px solid var(--ink-60); outline-offset: 2px; border-radius: 50%; }
+
+/* ---------- Stage text panels ---------- */
+/* A sheet of paper laid over the scene: grain, a feathered edge that melts
+   into the background, and a faint shadow so it reads as a separate sheet. */
+.panel {
+  position: relative;
+  max-width: 34rem;
+  width: 100%;
+  padding: 2.4rem 2.4rem 2.1rem;
+  background-color: rgba(246, 241, 231, 0.93);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0.12 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px rgba(26, 26, 26, 0.045),
+    0 0 22px 8px rgba(243, 237, 225, 0.75),
+    0 22px 48px -26px rgba(26, 26, 26, 0.35);
+}
+.panel__title {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin: 0 0 1.1rem;
+  padding-right: 3.5rem; /* room for the seal */
+}
+/* a short brushstroke under the title */
+.panel__title::after {
+  content: "";
+  display: block;
+  width: 6.5rem;
+  height: 9px;
+  margin-top: 0.55rem;
+  opacity: 0.75;
+  background: no-repeat left center / contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 10'><path d='M2 6.2C20 3.4 52 2.6 88 3.2S136 4.4 148 5.1C130 6.2 96 7.1 64 7.4S16 8.4 3 7.6Z' fill='%231a1a1a'/></svg>");
+}
+.panel__section-label {
+  font-family: var(--font-title);
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  margin: 1.5rem 0 0.4rem;
+}
+.panel__verse {
+  font-style: italic;
+  font-size: 1.3rem;
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 2px solid var(--ink-15);
+  white-space: pre-line; /* "\n" in content.js becomes a line break */
+}
+.panel__credit {
+  font-size: 0.95rem;
+  color: var(--ink-60);
+  margin: 0.5rem 0 0 1rem;
+}
+.panel__text p { margin: 0 0 0.9rem; }
+
+/* Red seal stamp with the stage number: an uneven, ink-pressed square with a
+   carved inner border (the image is drawn in SVG; the number is real text). */
+.seal {
+  position: absolute;
+  top: 1.6rem;
+  right: 1.6rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--paper);
+  background: no-repeat center / 100% 100% url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><filter id='r' x='-10%25' y='-10%25' width='120%25' height='120%25'><feTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='2' seed='7'/><feDisplacementMap in='SourceGraphic' scale='3.2' xChannelSelector='R' yChannelSelector='G'/></filter><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='3'/><feColorMatrix values='0 0 0 0 0.95  0 0 0 0 0.93  0 0 0 0 0.88  0 0 0 -2.2 1.25'/><feComposite in2='SourceGraphic' operator='in'/></filter><g filter='url(%23r)'><rect x='3' y='3' width='54' height='54' rx='3' fill='%23b23a2b'/><rect x='7.5' y='7.5' width='45' height='45' rx='1.5' fill='none' stroke='%23f3ede1' stroke-opacity='0.55' stroke-width='1.6'/></g><rect x='3' y='3' width='54' height='54' filter='url(%23g)' opacity='0.5'/></svg>");
+  transform: rotate(-3deg);
+}
+
+/* In the journey the seal is "stamped" when its panel has fully arrived. */
+.panel-layer .seal {
+  opacity: 0;
+  transform: rotate(-3deg) scale(1.35);
+  transition: opacity 0.5s var(--ease-calm), transform 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.panel-layer .panel.is-up .seal {
+  opacity: 1;
+  transform: rotate(-3deg) scale(1);
+}
+
+/* Placeholder text from content.js stands out so nothing is forgotten */
+.placeholder {
+  background: rgba(178, 58, 43, 0.08);
+  outline: 1px dashed rgba(178, 58, 43, 0.4);
+  padding: 0 0.2em;
+}
+
+/* ---------- After the journey ---------- */
+.after {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 6rem 1.5rem 8rem;
+}
+.after__block { margin-bottom: 4rem; }
+.after__block h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 1rem; }
+.works-cited { padding-left: 0; list-style: none; }
+.works-cited li {
+  padding-left: 2rem;
+  text-indent: -2rem; /* hanging indent */
+  margin-bottom: 0.75rem;
+}
+
+/* ---------- Tablets and phones (matches `mobile` in journey.js: < 900px) ---------- */
+@media (max-width: 899px) {
+  /* the text panel fills the lower screen, so hints and buttons move up top */
+  .stage-ui {
+    top: 3.6rem;
+    bottom: auto;
+    left: 1rem;
+    z-index: 0; /* as a long panel scrolls up it covers the hint instead of mixing with it */
+  }
+  .panel-layer { z-index: 1; }
+  .progress { right: 0.35rem; }
+  .progress ol { gap: 0.15rem; }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  :root { --text-size: 1.15rem; } /* ≈18.4px */
+  .panel { padding: 1.75rem 1.25rem 1.5rem; }
+  .seal { top: 1.2rem; right: 1.2rem; width: 2.3rem; height: 2.3rem; font-size: 1rem; }
+  .skip-link { top: 0.6rem; left: 0.6rem; }
+  .intro { padding-top: 5rem; }
+}
+
+/* ---------- Reduced motion ----------
+   (system setting, or ?motion=reduce; main.js adds .reduced-motion to <html>) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+.reduced-motion .scroll-cue__drip,
+.reduced-motion .scroll-cue__drip::after { animation: none; }
+.reduced-motion .scroll-cue__drip { background-size: 100% 100%; }
+.reduced-motion .panel-layer .seal,
+.reduced-motion .panel-layer .panel.is-up .seal { transform: rotate(-3deg); transition: opacity 0.5s linear; }
+.reduced-motion .progress__dot::before { transition: none; }
