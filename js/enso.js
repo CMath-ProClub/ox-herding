@@ -1,11 +1,12 @@
 /* ==========================================================================
    enso.js — the shape of the ensō brush circle.
 
-   Produces two SVG path strings:
-   - centerD:  the thin centerline of the stroke. The camera follows it, the
-               stages sit on it (getPointAtLength), and it is the mask that
-               makes the stroke "draw itself".
-   - outlineD: the filled, variable-width brush shape you actually see.
+   Produces SVG path strings:
+   - centerD:       the thin centerline of the stroke. The camera follows it
+                    and the stages sit on it (getPointAtLength).
+   - section(a, b): the filled, variable-width brush shape you actually see,
+                    from a to b (0 = start, 1 = end of the stroke). The
+                    stroke "draws itself" by asking for a longer section.
 
    Everything is generated from a fixed random seed, so the circle looks
    hand-made but is identical on every visit.
@@ -66,7 +67,7 @@ function radiusAt(a, t) {
   return r * (1 + 0.012 * Math.sin(3 * a + 0.7) + 0.007 * Math.sin(5 * a + 2.1)) + 60 * t ** 3;
 }
 
-/** Build the ensō. Returns { centerD, outlineD, dry }. */
+/** Build the ensō. Returns { centerD, section, dry, headBox }. */
 export function buildEnsoGeometry(samples = 540) {
   const { cx, cy } = WORLD;
   const rand = seeded(1180); // any number; change it for a differently wobbled circle
@@ -98,13 +99,28 @@ export function buildEnsoGeometry(samples = 540) {
 
   // Rounded start: an arc from the inner edge back around to the outer edge.
   const startHalf = widthAt(0) / 2;
-  const outlineD =
-    "M" + outer.map(fmt).join("L") +
-    "L" + inner.slice().reverse().map(fmt).join("L") +
-    `A${startHalf.toFixed(1)} ${startHalf.toFixed(1)} 0 0 1 ${fmt(outer[0])}Z`;
+  const outerS = outer.map(fmt), innerS = inner.map(fmt);
+  const between = (pts, at) => {
+    const i = Math.min(samples - 1, Math.floor(at)), f = at - i;
+    return fmt([0, 1].map((k) => pts[i][k] * (1 - f) + pts[i + 1][k] * f));
+  };
+  const section = (a, b) => {
+    const i0 = Math.max(0, Math.floor(a * samples));
+    const end = Math.min(1, b) * samples;
+    const i1 = Math.ceil(end); // whole samples before the brush tip
+    if (i1 <= i0) return "";
+    return "M" + outerS.slice(i0, i1).join("L") + "L" + between(outer, end) +
+      "L" + between(inner, end) + "L" + innerS.slice(i0, i1).reverse().join("L") +
+      (i0 === 0 ? `A${startHalf.toFixed(1)} ${startHalf.toFixed(1)} 0 0 1 ${outerS[0]}Z` : "Z");
+  };
 
   const dry = buildDryStart(center, samples, rand);
-  return { centerD, outlineD, dry };
+  // the area around the opening stretch, where the dry-brush streaks are
+  const head = center.slice(0, Math.ceil(HEAD_END * samples) + 1);
+  const xs = head.map((p) => p[0]), ys = head.map((p) => p[1]), pad = 90;
+  const x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+  const headBox = { x, y, width: Math.max(...xs) + pad - x, height: Math.max(...ys) + pad - y };
+  return { centerD, section, dry, headBox };
 }
 
 /* ---------- Stage 1: the faint, broken start ----------
@@ -112,7 +128,8 @@ export function buildEnsoGeometry(samples = 540) {
    ensō is laid over with paper-colored streaks (gaps in dry ink) and a veil
    that fades out, so the path starts faint and broken and firms up as the
    search goes on. DRY_END is how far along the circle (0…1) that lasts. */
-export const DRY_END = 0.11;
+const DRY_END = 0.11;
+export const HEAD_END = 0.14; // just past the last streak
 
 function buildDryStart(center, samples, rand) {
   const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;

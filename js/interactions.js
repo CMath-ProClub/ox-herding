@@ -149,6 +149,10 @@ function partingMist(scene, ctx) {
   let target = null; // where the pointer is, in the veil's coordinates
   const cur = { x: 215, y: -70 };
   let r = 0;
+  // the mask is slow to draw, so it is only there while a gap is open
+  const useMask = (on) => {
+    if (on !== veil.hasAttribute("mask")) on ? veil.setAttribute("mask", "url(#s3-veil-mask)") : veil.removeAttribute("mask");
+  };
 
   const onMove = (e) => {
     if (isUiTarget(e)) { target = null; return; }
@@ -166,6 +170,7 @@ function partingMist(scene, ctx) {
     veilHole.setAttribute("cx", cur.x.toFixed(1));
     veilHole.setAttribute("cy", cur.y.toFixed(1));
     veilHole.setAttribute("r", r.toFixed(1));
+    useMask(r > 0.5);
   };
 
   return {
@@ -182,7 +187,7 @@ function partingMist(scene, ctx) {
       document.documentElement.removeEventListener("pointerleave", onLeave);
       ctx.gsap.ticker.remove(tick);
       target = null;
-      ctx.gsap.to(veilHole, { attr: { r: 0 }, duration: 1.5, ease: "sine.inOut" });
+      ctx.gsap.to(veilHole, { attr: { r: 0 }, duration: 1.5, ease: "sine.inOut", onComplete: () => { r = 0; useMask(false); } });
       ctx.hint(null);
     },
   };

@@ -162,11 +162,25 @@ class Pen {
     this.name = name;
     this.g = svgEl("g", { class: `pen pen--${name}`, "data-name": name, transform });
     const id = scene.uid(name);
+    this.maskUrl = `url(#${id})`;
+    this.strokes = []; // the items drawn through the mask
+    this.state = "part";
     this.mask = svgEl("mask", { id, maskUnits: "userSpaceOnUse", x: -3000, y: -3000, width: 6000, height: 6000 });
     this.washG = svgEl("g", { class: "wash" });
-    this.inkG = svgEl("g", { class: "ink", mask: `url(#${id})` });
+    this.inkG = svgEl("g", { class: "ink", mask: this.maskUrl });
     this.g.append(this.mask, this.washG, this.inkG);
     parent.appendChild(this.g);
+    scene.pens.push(this);
+  }
+
+  /** Masks are by far the slowest thing on the page, so a pen only uses its
+      mask while it is being painted: "none" hides the ink, "done" shows it plain. */
+  setState(state) {
+    if (state === this.state) return;
+    this.state = state;
+    this.inkG.style.display = state === "none" ? "none" : "";
+    if (state === "part") this.inkG.setAttribute("mask", this.maskUrl);
+    else this.inkG.removeAttribute("mask");
   }
 
   /** A brush stroke through points. */
@@ -183,7 +197,9 @@ class Pen {
       "stroke-dashoffset": 1,
     });
     this.mask.appendChild(reveal);
-    this.scene.items.push({ kind: "stroke", el: reveal, weight: weight ?? Math.max(0.5, Math.min(4, shape.length / 110)) });
+    const item = { kind: "stroke", el: reveal, weight: weight ?? Math.max(0.5, Math.min(4, shape.length / 110)) };
+    this.scene.items.push(item);
+    this.strokes.push(item);
     return this;
   }
 
@@ -244,6 +260,7 @@ class Scene {
     this.root = svgEl("g", { class: "scene", id: `scene-${stage.id}`, "data-stage": stage.id });
     this.items = [];
     this.layers = [];
+    this.pens = [];
     this.mists = [];
     this.refs = {}; // named parts that interactions.js can reach (e.g. refs.stormMist)
     this.mode = "brush"; // "brush" = painted stroke by stroke; "fade" = the finished scene fades in
@@ -281,6 +298,11 @@ class Scene {
     }
     const total = Math.max(...this.items.map((i) => i.end), 1);
     for (const it of this.items) { it.start /= total; it.end /= total; }
+    this.pens = this.pens.filter((pen) => pen.strokes.length);
+    for (const pen of this.pens) {
+      pen.start = Math.min(...pen.strokes.map((i) => i.start));
+      pen.end = Math.max(...pen.strokes.map((i) => i.end));
+    }
 
     if (this.mode === "fade") {
       // Everything is already painted; the whole scene just fades in.
@@ -288,6 +310,7 @@ class Scene {
         if (it.kind === "stroke") it.el.setAttribute("stroke-dashoffset", 0);
         else it.el.setAttribute("opacity", it.max);
       }
+      for (const pen of this.pens) pen.setState("done");
       this.inkRoot.setAttribute("opacity", 0);
     }
     return this;
@@ -303,8 +326,11 @@ class Scene {
       this.inkRoot.setAttribute("opacity", e.toFixed(3));
       return;
     }
+    for (const pen of this.pens) pen.setState(p <= pen.start ? "none" : p >= pen.end - 1e-6 ? "done" : "part");
     for (const it of this.items) {
       const local = clamp01((p - it.start) / (it.end - it.start));
+      if (local === it.local) continue; // already painted, or not started
+      it.local = local;
       if (it.kind === "stroke") it.el.setAttribute("stroke-dashoffset", (1 - local).toFixed(4));
       else it.el.setAttribute("opacity", (local * it.max).toFixed(3));
     }
@@ -312,6 +338,8 @@ class Scene {
 
   /** d = how far the camera is past this stage, in world units. */
   setParallax(d) {
+    if (d === this.lastD) return;
+    this.lastD = d;
     for (const l of this.layers) {
       if (l.depth) l.g.setAttribute("transform", `translate(${(d * l.depth).toFixed(1)} 0)`);
     }
@@ -665,7 +693,7 @@ const COMPOSE = {
     const veilMask = svgEl("mask", { id: "s3-veil-mask", maskUnits: "userSpaceOnUse", x: -1500, y: -1500, width: 3000, height: 3000 });
     const hole = svgEl("circle", { cx: 0, cy: -2000, r: 0, fill: "url(#veil-hole)" });
     veilMask.append(svgEl("rect", { x: -1500, y: -1500, width: 3000, height: 3000, fill: "#fff" }), hole);
-    const veil = svgEl("g", { class: "ox-veil", mask: "url(#s3-veil-mask)", opacity: 0.8 }); // a ghost of the ox shows through
+    const veil = svgEl("g", { class: "ox-veil", opacity: 0.8 }); // a ghost of the ox shows through
     near.g.append(veilMask, veil);
     sc.mist(veil, 215, -70, 420, 200, 1, 10);
     sc.mist(veil, 260, -110, 300, 150, 0.95, 14);

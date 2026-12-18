@@ -26,7 +26,7 @@ import { ui, finale } from "./content.js";
 import { el, svgEl, stagePanel, textPanel } from "./render.js";
 import { buildScene, buildDefs, USE_INK_FILTER } from "./scenes.js";
 import { initInteraction } from "./interactions.js";
-import { WORLD, buildEnsoGeometry, buildClosingStroke, buildLoneEnso, widthAt, angleOf } from "./enso.js";
+import { WORLD, buildEnsoGeometry, buildClosingStroke, buildLoneEnso, widthAt, angleOf, HEAD_END } from "./enso.js";
 
 /* ---------- Pacing: tweak these (units are viewport heights) ---------- */
 export const PACE = {
@@ -46,7 +46,7 @@ export const PACE = {
 
 const FIRST_STAGE_AT = 0.045; // fraction of the ensō's length where Stage 1 sits
 const STAGE_SPACING = 0.1; // fraction of the length between stages
-const LEAD = 480; // the stroke draws this far (world units) ahead of the camera
+const LEAD = 540; // the stroke draws this far (world units) ahead of the camera
 const PULLBACK_STAGE = 8; // the camera pulls back to the whole circle here
 
 const easeInOut = (t) => -(Math.cos(Math.PI * t) - 1) / 2; // sine.inOut
@@ -66,14 +66,18 @@ export function initJourney({ stages, lenis, reducedMotion }) {
   const world = svgEl("g", { class: "world" });
   const geo = buildEnsoGeometry();
 
-  const ensoMask = svgEl("mask", { id: "enso-reveal", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: WORLD.size, height: WORLD.size });
-  const centerline = svgEl("path", { d: geo.centerD, fill: "none", stroke: "#fff", "stroke-width": 130, "stroke-linecap": "round" });
-  ensoMask.appendChild(centerline);
+  const centerline = svgEl("path", { d: geo.centerD }); // measured, never drawn
   const pathG = svgEl("g", { class: "path" }); // the ensō and everything drawn on it
-  const enso = svgEl("path", { class: "enso", d: geo.outlineD, fill: "rgba(26,26,26,0.92)", mask: "url(#enso-reveal)" });
+  // The stroke is drawn in two pieces. Only the opening one, with its dry-brush
+  // streaks, needs a mask: masks are slow, especially on phones.
+  const INK = "#2b2b2a";
+  const ensoMask = svgEl("mask", { id: "enso-dry", maskUnits: "userSpaceOnUse", ...geo.headBox });
+  ensoMask.appendChild(svgEl("rect", { ...geo.headBox, fill: "#fff" }));
+  const ensoHead = svgEl("path", { class: "enso", fill: INK, mask: "url(#enso-dry)" });
+  const ensoBody = svgEl("path", { class: "enso", fill: INK });
 
-  // Stage 1's faint, broken start. It lives inside the ensō's own reveal
-  // mask (black there = less ink), so it thins the ink itself and never
+  // Stage 1's faint, broken start. It lives inside a mask on the
+  // stroke's first stretch (black there = less ink), so it thins the ink itself and never
   // paints anything outside the stroke: a smooth fade from faint to full
   // ink, plus tapered dry-brush streaks where the paper shows through.
   const dryG = svgEl("g", { class: "enso-dry" });
@@ -98,9 +102,9 @@ export function initJourney({ stages, lenis, reducedMotion }) {
     pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1,
   });
   closeMask.appendChild(closeLine);
-  const closeStroke = svgEl("path", { d: closing.outlineD, fill: "rgba(26,26,26,0.92)", mask: "url(#close-reveal)" });
+  const closeStroke = svgEl("path", { d: closing.outlineD, fill: INK, mask: "url(#close-reveal)" });
 
-  pathG.append(ensoMask, enso, closeMask, closeStroke);
+  pathG.append(ensoMask, ensoBody, ensoHead, closeMask, closeStroke);
   const scenesG = svgEl("g", { class: "scenes" });
   const sealsG = svgEl("g", { class: "finale-seals", opacity: 0 });
   world.append(pathG, scenesG, sealsG);
@@ -139,7 +143,6 @@ export function initJourney({ stages, lenis, reducedMotion }) {
   };
 
   const L = centerline.getTotalLength();
-  centerline.setAttribute("stroke-dasharray", `${L} ${L}`);
   const pointAt = (len) => centerline.getPointAtLength(clamp(len, 0, L));
 
   /* ---------- Place the ten stages on the ensō ---------- */
@@ -379,9 +382,9 @@ export function initJourney({ stages, lenis, reducedMotion }) {
   function watchFrameRate(time, deltaTime) {
     if (lowPower || performance.now() - lastRender > 120) return; // only judge while scrolling
     sampled++;
-    if (deltaTime > 30) slowFrames++; // slower than ~33 fps
-    if (sampled >= 90) {
-      if (slowFrames > 45) {
+    if (deltaTime > 28) slowFrames++; // slower than ~36 fps
+    if (sampled >= 45) {
+      if (slowFrames > 15) {
         lowPower = true;
         updateInkFilter();
         gsap.ticker.remove(watchFrameRate);
@@ -437,6 +440,28 @@ export function initJourney({ stages, lenis, reducedMotion }) {
     dryG.style.opacity = FULL > 0 ? (1 - FULL).toFixed(3) : "";
   }
 
+  /* Masks are slow to draw, so they are only attached while they do something. */
+  function setMask(node, id, on) {
+    if (on === node.hasAttribute("mask")) return;
+    if (on) node.setAttribute("mask", `url(#${id})`);
+    else node.removeAttribute("mask");
+  }
+
+  /* Draw the ensō from `from` to `to` (lengths along it), skipping what the
+     camera can't see. */
+  let lastEnso = "";
+  function drawEnso(from, to, full) {
+    const key = `${Math.round(from / 40)} ${to.toFixed(1)}`;
+    if (key !== lastEnso) {
+      lastEnso = key;
+      const headShown = from < HEAD_END * L;
+      ensoHead.style.display = headShown ? "" : "none";
+      if (headShown) ensoHead.setAttribute("d", geo.section(0, Math.min(to / L, HEAD_END)));
+      ensoBody.setAttribute("d", geo.section(Math.max(from / L, HEAD_END - 0.002), to / L));
+    }
+    setMask(ensoHead, "enso-dry", full < 1); // the finished circle has no dry start
+  }
+
   /* ---------- Render one frame for scroll position s ---------- */
   let current = -1;
 
@@ -464,7 +489,9 @@ export function initJourney({ stages, lenis, reducedMotion }) {
 
     // the ensō draws itself just ahead of the camera, then completes in the finale
     const drawn = clamp(cam.len + LEAD + cam.full * L, 0, L);
-    centerline.setAttribute("stroke-dashoffset", (L - drawn).toFixed(1));
+    // how far back along the stroke the screen can see, with some to spare
+    const reach = (Math.hypot(Math.max(focus.x, vw - focus.x), Math.max(focus.y, vh - focus.y)) / cam.scale) * 1.25 + 100;
+    drawEnso(z > 0.001 ? 0 : cam.len - reach, drawn, cam.full);
 
     // scenes: cull far ones, paint nearby ones, parallax
     items.forEach((it, i) => {
@@ -491,7 +518,10 @@ export function initJourney({ stages, lenis, reducedMotion }) {
 
     // finale: vignette seals, the closing stroke, the signature seal
     sealsG.setAttribute("opacity", clamp01((cam.full - 0.65) / 0.35).toFixed(3));
-    closeLine.setAttribute("stroke-dashoffset", (1 - ramp(s, T.close0, T.close1)).toFixed(4));
+    const closed = ramp(s, T.close0, T.close1);
+    closeLine.setAttribute("stroke-dashoffset", (1 - closed).toFixed(4));
+    closeStroke.style.display = closed > 0 ? "" : "none";
+    setMask(closeStroke, "close-reveal", closed < 1);
     const sig = clamp01((s - T.sig0) / (T.sig1 - T.sig0));
     sigWrap.setAttribute("opacity", Math.min(1, sig * 2.5).toFixed(3));
     const stamp = reducedMotion ? 1 : 1 + 0.45 * Math.pow(1 - sig, 3); // pressed down onto the paper
@@ -547,7 +577,14 @@ export function initJourney({ stages, lenis, reducedMotion }) {
     });
     // mist drifts slowly even while you are reading
     if (!reducedMotion) {
-      gsap.ticker.add((time) => items.forEach((it) => it.visible && it.scene.tick(time)));
+      // (it moves about 2px a second, so 12 steps a second look the same as 60
+      // and save repainting the whole scene in between)
+      let lastDrift = 0;
+      gsap.ticker.add((time) => {
+        if (time - lastDrift < 1 / 12 || current === -1 && progressPx() === 0) return;
+        lastDrift = time;
+        items.forEach((it) => it.visible && it.scene.tick(time));
+      });
     }
     gsap.ticker.add(watchFrameRate);
   } else {
