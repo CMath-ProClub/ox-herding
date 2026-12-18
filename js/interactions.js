@@ -20,17 +20,13 @@
    5  optional breathing guide (off by default)
    6  optional soft flute tone (muted by default, visible toggle)
    7  none — stillness
-   8  none — emptiness
+   8  none — emptiness (the camera pulls back; see journey.js)
    9  none — the scene fades in gently (see scene.mode in scenes.js)
    10 villagers turn toward the wanderer as he passes
    ========================================================================== */
 
 import { ui } from "./content.js";
 import { el, svgEl } from "./render.js";
-
-/* Put a recording at this path (e.g. "assets/flute.mp3") to use it for Stage 6
-   instead of the built-in synthesized flute tone. */
-export const FLUTE_AUDIO = null;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -222,7 +218,7 @@ function ropeHold(scene, ctx) {
       tension += (0.2 - tension) * Math.min(1, 0.04 * k);
       lean += (0 - lean) * Math.min(1, 0.05 * k);
     }
-    oxDrift.setAttribute("transform", `translate(${dx.toFixed(1)} ${(Math.sin(t * 2) * 1.2).toFixed(1)})`);
+    oxDrift.setAttribute("transform", `translate(${dx.toFixed(1)} ${(ctx.reducedMotion ? 0 : Math.sin(t * 2) * 1.2).toFixed(1)})`);
     boyLean.setAttribute("transform", `rotate(${lean.toFixed(2)} -50 0)`);
 
     const H = markerIn(hand, frame);
@@ -409,23 +405,6 @@ class FluteTone {
   }
 }
 
-/* Same start/stop interface for a recorded file, if FLUTE_AUDIO is set. */
-class FluteFile {
-  constructor(src) {
-    this.audio = new Audio(src);
-    this.audio.loop = true;
-    this.audio.volume = 0;
-  }
-  start() {
-    this.audio.play().catch(() => {});
-    window.gsap.to(this.audio, { volume: 0.35, duration: 2.5 });
-    return true;
-  }
-  stop() {
-    window.gsap.to(this.audio, { volume: 0, duration: 1.5, onComplete: () => this.audio.pause() });
-  }
-}
-
 function fluteToggle(scene, ctx) {
   const button = el("button", "stage-ui__button stage-ui__button--sound", ui.soundOn);
   button.type = "button";
@@ -434,7 +413,7 @@ function fluteToggle(scene, ctx) {
   let on = false;
 
   const set = (value) => {
-    if (value && !player) player = FLUTE_AUDIO ? new FluteFile(FLUTE_AUDIO) : new FluteTone();
+    if (value && !player) player = new FluteTone();
     if (value && !player.start()) { button.disabled = true; return; } // no audio support: skip quietly
     if (!value && player) player.stop();
     on = value;
@@ -474,6 +453,7 @@ function villageTurn(scene, ctx) {
     activate() {},
     deactivate() {},
     progress(p) {
+      if (ctx.reducedMotion) p = 1; // already in town: nobody walks across the screen
       const w = clamp01((p - 0.12) / 0.7);
       const walked = w * w * (3 - 2 * w) * WALK;
       const bob = -Math.abs(Math.sin(walked * 0.09)) * 2.5;

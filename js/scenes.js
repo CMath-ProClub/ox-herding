@@ -17,16 +17,10 @@
    far / mid / near / figures / fore. Far layers drift along with the camera
    (so they seem distant); fore moves against it (so it seems close).
 
-   SWAPPING ART
-   Every figure (boy, ox, villagers…) is its own <g data-name="…">, so it can
-   be replaced later. To put an image behind a scene, add it to SCENE_IMAGES.
+   Every figure (boy, ox, villagers…) is its own <g data-name="…">.
    ========================================================================== */
 
 import { svgEl } from "./render.js";
-
-/* Optional images from /assets/, layered behind a stage's ink.
-   Example: 3: { href: "assets/shubun-3.jpg", x: -450, y: -600, width: 900, height: 600, opacity: 0.6 } */
-export const SCENE_IMAGES = {};
 
 /* Set to false if the ink-edge texture filter slows down a weak laptop. */
 export const USE_INK_FILTER = true;
@@ -256,13 +250,6 @@ class Scene {
     this.count = 0;
     this.lastP = -1;
 
-    const img = SCENE_IMAGES[stage.id];
-    if (img) {
-      this.root.appendChild(svgEl("image", {
-        href: img.href, x: img.x, y: img.y, width: img.width, height: img.height,
-        opacity: img.opacity ?? 1, preserveAspectRatio: "xMidYMid slice",
-      }));
-    }
     this.inkRoot = svgEl("g", { class: "scene__ink", filter: USE_INK_FILTER ? "url(#ink-edge)" : null });
     this.root.appendChild(this.inkRoot);
   }
@@ -609,16 +596,6 @@ function rocks(pen, x, s = 1) {
   pen.stroke([[x - 8 * s, -50 * s], [x - 16 * s, -24 * s]], { w: 3, tone: 0.6 });
 }
 
-/** The lone ensō of Stage 8 (radius 100 around 0,0): { outline, center }. */
-export function loneEnsoShape() {
-  const pts = [];
-  for (let a = 128; a <= 128 + 334; a += 8) {
-    const r = 100 * (1 + 0.015 * Math.sin((a * Math.PI) / 60));
-    pts.push([r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)]);
-  }
-  return brushShape(pts, { w: 17, taperIn: 0.03, taperOut: 0.32, phase: 2.2 });
-}
-
 /* ==========================================================================
    The ten compositions
    ========================================================================== */
@@ -772,8 +749,8 @@ const COMPOSE = {
   },
 
   8() {
-    // Both forgotten: nothing at all. The world dissolves to blank paper here
-    // and a single ensō is drawn over it (see journey.js, "Stage 8").
+    // Both forgotten: nothing is drawn here. The camera pulls back instead, and
+    // the empty middle of the great circle is the picture (see journey.js).
   },
 
   9(sc) { // Returning to the source: river, blossoming tree, just as it is

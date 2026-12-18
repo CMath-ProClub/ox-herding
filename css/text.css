@@ -18,6 +18,7 @@
   border-bottom: 1px solid var(--ink-15);
   font-size: 1rem;
 }
+.works-cited li, .doc__stage { scroll-margin-top: 5rem; } /* clear the sticky bar */
 .text-nav a { color: var(--ink-80); }
 .text-nav button {
   font: inherit;
@@ -28,6 +29,7 @@
   padding: 0.3rem 0.9rem;
   cursor: pointer;
 }
+@media (max-width: 480px) { .text-nav { font-size: 0.95rem; padding: 0.6rem 1rem; } }
 .text-nav button:hover { border-color: var(--ink); }
 
 .doc {
@@ -80,5 +82,5 @@
 
   .panel__verse { font-size: 13pt; }
   .seal { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .placeholder { outline: none; background: none; }
+  .cite, .panel__credit, .panel__section-label { color: #333; }
 }

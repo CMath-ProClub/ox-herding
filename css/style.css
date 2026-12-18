@@ -2,20 +2,25 @@
    The Ten Ox-Herding Pictures — styles
    ========================================================================== */
 
+/* Stand-ins while the web fonts load, scaled to the same width so the text
+   doesn't jump when the real ones arrive. */
+@font-face { font-family: "Body Stand-in"; src: local("Georgia"); size-adjust: 88%; }
+@font-face { font-family: "Title Stand-in"; src: local("Georgia"); size-adjust: 110%; }
+
 :root {
   /* Palette */
   --paper: #f3ede1;
   --paper-deep: #e9e1d0;
   --ink: #1a1a1a;
   --ink-80: rgba(26, 26, 26, 0.8);
-  --ink-60: rgba(26, 26, 26, 0.6);
+  --ink-70: rgba(26, 26, 26, 0.72); /* quietest text: about 6:1 on paper */
   --ink-35: rgba(26, 26, 26, 0.35);
   --ink-15: rgba(26, 26, 26, 0.15);
   --vermilion: #b23a2b; /* the ONE accent: seals + final signature only */
 
   /* Type */
-  --font-body: "Cormorant Garamond", "EB Garamond", Georgia, serif;
-  --font-title: "Shippori Mincho", "Cormorant Garamond", serif;
+  --font-body: "Cormorant Garamond", "Body Stand-in", Georgia, serif;
+  --font-title: "Shippori Mincho", "Title Stand-in", Georgia, serif;
   --text-size: 1.25rem; /* 20px — comfortably above the 18px minimum */
   --line: 1.65;
 
@@ -63,6 +68,9 @@ main { position: relative; z-index: 1; }
   border: 0;
 }
 
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
 h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25; }
 
 /* ---------- "Read as text" link (fixed corner) ---------- */
@@ -81,7 +89,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
   transition: color 0.3s var(--ease-calm), border-color 0.3s var(--ease-calm);
 }
 .skip-link:hover,
-.skip-link:focus-visible { color: var(--ink); border-color: var(--ink-60); }
+.skip-link:focus-visible { color: var(--ink); border-color: var(--ink-70); }
 
 /* ---------- Intro ---------- */
 .intro {
@@ -119,7 +127,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  color: var(--ink-60);
+  color: var(--ink-70);
   font-size: 1rem;
   letter-spacing: 0.15em;
   text-transform: lowercase;
@@ -127,7 +135,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 .scroll-cue__drip {
   width: 2px;
   height: 46px;
-  background: linear-gradient(var(--ink-60), var(--ink-60)) top / 100% 0 no-repeat;
+  background: linear-gradient(var(--ink-70), var(--ink-70)) top / 100% 0 no-repeat;
   position: relative;
   animation: drip-line 3.2s var(--ease-calm) infinite;
 }
@@ -164,6 +172,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
   top: 0;
   height: 100vh;
   overflow: hidden;
+  overflow: clip; /* unlike hidden, keyboard focus can't scroll it sideways */
 }
 .camera__svg {
   position: absolute;
@@ -199,7 +208,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
   font-size: 1rem;
   font-style: italic;
   letter-spacing: 0.04em;
-  color: var(--ink-60);
+  color: var(--ink-70);
   opacity: 0;
   transition: opacity 1.2s var(--ease-calm);
 }
@@ -219,7 +228,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 }
 .stage-ui__button:hover,
 .stage-ui__button:focus-visible { border-color: var(--ink); color: var(--ink); }
-.stage-ui__button[aria-pressed="true"] { background: rgba(26, 26, 26, 0.06); border-color: var(--ink-60); }
+.stage-ui__button[aria-pressed="true"] { background: rgba(26, 26, 26, 0.06); border-color: var(--ink-70); }
 .stage-ui__button:disabled { opacity: 0.4; cursor: default; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
@@ -274,7 +283,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 /* ---------- Progress dots ---------- */
 .progress {
   position: fixed;
-  right: 1.5rem;
+  right: 1.1rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 40;
@@ -289,12 +298,12 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
 }
 .progress__dot {
+  /* the touch target is the whole box; only the small circle is drawn */
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 36px;
+  height: min(36px, 8vh);
   padding: 0;
   border: 0;
   background: transparent;
@@ -304,20 +313,47 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 .progress__dot::before {
   content: "";
   position: absolute;
-  inset: 7px;
+  inset: 50% auto auto 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink-35);
+  border: 1.5px solid var(--ink-70);
   transition: background-color 0.5s var(--ease-calm), border-color 0.5s var(--ease-calm), transform 0.5s var(--ease-calm);
 }
-.progress__dot.is-seen::before { background: var(--ink-35); border-color: transparent; }
+.progress__dot.is-seen::before { background: rgba(26, 26, 26, 0.55); border-color: transparent; }
 .progress__dot.is-active::before {
   background: var(--vermilion);
   border-color: var(--vermilion);
   transform: scale(1.25);
 }
-.progress__dot:hover::before,
-.progress__dot:focus-visible::before { border-color: var(--ink); }
-.progress__dot:focus-visible { outline: 1px solid var(--ink-60); outline-offset: 2px; border-radius: 50%; }
+.progress__dot:hover::before { border-color: var(--ink); }
+.progress__dot:focus-visible { outline-offset: -5px; border-radius: 50%; }
+
+/* Stage number and title, beside the dot on hover or keyboard focus */
+.progress__tip {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.15rem 0.7rem;
+  white-space: nowrap;
+  font-family: var(--font-title);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink-15);
+  border-radius: 2px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease-calm), visibility 0.3s;
+}
+.progress__dot:focus-visible .progress__tip { opacity: 1; visibility: visible; }
+@media (hover: hover) {
+  .progress__dot:hover .progress__tip { opacity: 1; visibility: visible; }
+}
 
 /* ---------- Stage text panels ---------- */
 /* A sheet of paper laid over the scene: grain, a feathered edge that melts
@@ -352,10 +388,10 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 }
 .panel__section-label {
   font-family: var(--font-title);
-  font-size: 0.8rem;
-  letter-spacing: 0.18em;
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink-60);
+  color: var(--ink-70);
   margin: 1.5rem 0 0.4rem;
 }
 .panel__verse {
@@ -368,10 +404,24 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 }
 .panel__credit {
   font-size: 0.95rem;
-  color: var(--ink-60);
+  color: var(--ink-70);
   margin: 0.5rem 0 0 1rem;
 }
 .panel__text p { margin: 0 0 0.9rem; }
+.panel__text p:last-child { margin-bottom: 0; }
+
+/* This site's own interpretation, set apart from the traditional one */
+.panel__version {
+  margin-top: 1.5rem;
+  padding-top: 0.1rem;
+  border-top: 1px solid var(--ink-15);
+}
+.panel__version .panel__section-label { margin-top: 1rem; }
+
+/* (Hori; Suzuki): quieter than the sentence it supports */
+.cite { font-size: 0.86em; color: var(--ink-70); }
+.cite a { text-decoration-color: var(--ink-35); }
+.cite a:hover { color: var(--ink); text-decoration-color: currentColor; }
 
 /* Red seal stamp with the stage number: an uneven, ink-pressed square with a
    carved inner border (the image is drawn in SVG; the number is real text). */
@@ -403,13 +453,6 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
   transform: rotate(-3deg) scale(1);
 }
 
-/* Placeholder text from content.js stands out so nothing is forgotten */
-.placeholder {
-  background: rgba(178, 58, 43, 0.08);
-  outline: 1px dashed rgba(178, 58, 43, 0.4);
-  padding: 0 0.2em;
-}
-
 /* ---------- After the journey ---------- */
 .after {
   max-width: 40rem;
@@ -422,8 +465,12 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
 .works-cited li {
   padding-left: 2rem;
   text-indent: -2rem; /* hanging indent */
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  overflow-wrap: break-word;
+  scroll-margin-top: 30vh; /* a citation link lands with its entry in clear view */
 }
+.works-cited li:target { background: rgba(178, 58, 43, 0.07); } /* the entry a citation led to */
+.works-cited li:focus { outline: none; }
 
 /* ---------- Tablets and phones (matches `mobile` in journey.js: < 900px) ---------- */
 @media (max-width: 899px) {
@@ -435,14 +482,29 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: 500; line-height: 1.25
     z-index: 0; /* as a long panel scrolls up it covers the hint instead of mixing with it */
   }
   .panel-layer { z-index: 1; }
-  .progress { right: 0.35rem; }
-  .progress ol { gap: 0.15rem; }
+  /* smaller, and to the right, so the ring clears its own button */
+  .breath {
+    left: calc(var(--scene-x, 50%) + 72px);
+    width: 130px;
+    height: 130px;
+    margin: -65px 0 0 -65px;
+  }
+  .breath__label { font-size: 1rem; }
+  .progress { right: 1px; }
+
+  /* "Read as text" scrolls away with the intro and returns between panels,
+     so it never sits on top of the words (journey.js adds .is-floating) */
+  .skip-link { position: absolute; }
+  .skip-link.is-floating,
+  .skip-link:focus-visible { position: fixed; }
 }
 
 /* ---------- Phones ---------- */
 @media (max-width: 640px) {
   :root { --text-size: 1.15rem; } /* ≈18.4px */
   .panel { padding: 1.75rem 1.25rem 1.5rem; }
+  .panel__verse { font-size: 1.1rem; padding-left: 0.8rem; } /* most lines fit without wrapping */
+  .stage-ui__button, .skip-link { padding-block: 0.5rem; }
   .seal { top: 1.2rem; right: 1.2rem; width: 2.3rem; height: 2.3rem; font-size: 1rem; }
   .skip-link { top: 0.6rem; left: 0.6rem; }
   .intro { padding-top: 5rem; }

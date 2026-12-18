@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Ten Ox-Herding Pictures</title>
-  <meta name="description" content="A scroll journey through the Ten Ox-Herding Pictures of Zen Buddhism.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23b23a2b'/%3E%3Cpath d='M12 24.5A9.5 9.5 0 1 1 20 24.5' fill='none' stroke='%23f3ede1' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="description" content="An interactive ink-wash journey through the Ten Ox-Herding Pictures of Zen Buddhism, after the verses of Kuòān Shīyuǎn.">
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,34 +19,41 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
 
+  <link rel="modulepreload" href="js/content.js">
+  <link rel="modulepreload" href="js/render.js">
+  <link rel="modulepreload" href="js/journey.js">
+  <link rel="modulepreload" href="js/scenes.js">
+  <link rel="modulepreload" href="js/interactions.js">
+  <link rel="modulepreload" href="js/enso.js">
+
   <!-- Our code (modules run after the deferred scripts above) -->
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- All visible words are filled in from js/content.js (the <title> and
-       description above are only what browsers show before the script runs). -->
-  <a class="skip-link" href="text.html" id="read-as-text"></a>
+  <!-- The words come from js/content.js. tools/bake-text.mjs saves the copy of the
+       introduction below, for when scripts can't run. -->
+  <a class="skip-link" href="text.html" id="read-as-text">Read as text</a>
 
   <main id="app">
     <!-- Intro -->
     <section class="intro" id="intro" aria-labelledby="intro-title">
-      <h1 class="intro__title" id="intro-title"></h1>
-      <p class="intro__subtitle" id="intro-subtitle"></p>
-      <div class="intro__body" id="intro-body"></div>
+      <h1 class="intro__title" id="intro-title">The Ten Ox-Herding Pictures</h1>
+      <p class="intro__subtitle" id="intro-subtitle">A journey through the Zen path to awakening</p>
+      <div class="intro__body" id="intro-body"><p>The Ten Ox-Herding Pictures are a Zen teaching told in ten short poems, each with its own picture. This site follows the verses of Kuòān Shīyuǎn, a Chinese Chan (Zen) master of the twelfth century <span class="cite">(<a href="#source-met"><em>Ten Verses</em></a>)</span>. They begin with a herdboy who has lost his ox.</p><p>Scroll to follow him. Take a moment with each picture before you read; some of them respond to a cursor or a touch. “What it means” follows Kuòān’s text and its translators. “In this version” explains choices that belong only to this site.</p></div>
+      <noscript>
+        <p>The pictures need JavaScript. Without it, you can <a href="text.html">read the whole journey as text</a>.</p>
+      </noscript>
       <div class="scroll-cue" aria-hidden="true">
-        <span class="scroll-cue__label" id="scroll-cue-label"></span>
+        <span class="scroll-cue__label" id="scroll-cue-label">scroll to begin</span>
         <span class="scroll-cue__drip"></span>
       </div>
     </section>
 
-    <!-- The pinned journey (camera + world) is built here by journey.js in Phase 2.
-         For Phase 1 the stages render as plain stacked panels so the content flow can be checked. -->
+    <!-- The camera and the ink world are built here by journey.js -->
     <section class="journey" id="journey"></section>
 
     <!-- After the journey: normal scrolling -->
-    <section class="after" id="after">
-      <article class="after__block" id="works-cited"></article>
-    </section>
+    <section class="after" id="after"></section>
   </main>
 </body>
 </html>

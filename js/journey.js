@@ -11,7 +11,7 @@
    whole circle appears.
 
    THE TIMELINE (all in scroll pixels, rebuilt on resize)
-   for each stage:  travel → (pause) → panel in → read (still) → panel out
+   for each stage:  travel → pause → panel in → read (still) → panel out
    Stage 8:         the camera pulls back to show the whole circle so far, the
                     earlier pictures standing around its outside and the middle
                     empty; its panel is read beside it. Travelling on to Stage 9,
@@ -30,17 +30,18 @@ import { WORLD, buildEnsoGeometry, buildClosingStroke, buildLoneEnso, widthAt, a
 
 /* ---------- Pacing: tweak these (units are viewport heights) ---------- */
 export const PACE = {
-  approach: 1.2, // from the brush's first touch to Stage 1
-  travel: 1.4, // between stages
-  travelInto: { 9: 2.2 }, // longer journey: diving back down from the Stage 8 view
-  pauseBeforePanel: { 8: 1.8 }, // Stage 8: the camera pulls back before any words appear
+  approach: 0.9, // from the brush's first touch to Stage 1
+  travel: 0.9, // between stages
+  travelInto: { 9: 1.5 }, // longer journey: diving back down from the Stage 8 view
+  pause: 0.4, // the finished picture stands alone before any words appear
+  pauseAt: { 7: 0.6, 8: 1.5 }, // Stage 7 is quieter; Stage 8 pulls the camera back
   panelIn: 0.35,
-  panelOut: 0.35,
-  rest: 0.8, // still time with the panel fully up (plus however long the text needs)
-  extraRest: { 7: 1.4, 8: 0.8 }, // Stages 7 and 8 linger
-  finaleZoom: 2.6, // pulling back to the whole circle
-  finaleClose: 1.4, // the last stroke closing the gap, then the seal
-  finaleShift: 1.0, // the circle moves aside for the closing reflection
+  panelOut: 0.3,
+  rest: 0.45, // still time with the panel fully up (plus however long the text needs)
+  extraRest: { 7: 0.4, 8: 0.4 }, // Stages 7 and 8 linger
+  finaleZoom: 1.7, // pulling back to the whole circle
+  finaleClose: 1.1, // the last stroke closing the gap, then the seal
+  finaleShift: 0.8, // the circle moves aside for the closing reflection
 };
 
 const FIRST_STAGE_AT = 0.045; // fraction of the ensō's length where Stage 1 sits
@@ -54,9 +55,10 @@ const clamp01 = (v) => clamp(v, 0, 1);
 const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (s, a, b) => (b > a ? easeInOut(clamp01((s - a) / (b - a))) : s >= b ? 1 : 0);
 
-export function initJourney({ stages, lenis, reducedMotion, debug }) {
+export function initJourney({ stages, lenis, reducedMotion }) {
   const { gsap, ScrollTrigger } = window;
   const journey = document.getElementById("journey");
+  const readAsText = document.getElementById("read-as-text");
 
   /* ---------- Build the camera, the world, the ensō ---------- */
   const camera = el("div", "camera");
@@ -172,7 +174,7 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
 
   // Finale: the artist's signature seal (a small paper-white ensō on red)
   const signature = sealMark(0, 0, 190, null);
-  const sigInner = svgEl("path", { d: lone.outline, fill: "#f3ede1", transform: "scale(0.62)", opacity: 0.92 });
+  const sigInner = svgEl("path", { d: lone, fill: "#f3ede1", transform: "scale(0.62)", opacity: 0.92 });
   signature.appendChild(sigInner);
   // stamped in the empty middle of the finished circle
   const sigPos = { x: WORLD.cx, y: WORLD.cy };
@@ -185,7 +187,6 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
   finalePanel.classList.add("panel--finale");
   finalePanel.style.visibility = "hidden";
   panelLayer.appendChild(finalePanel);
-
 
   /* A red seal square (SVG), optionally with a number. */
   function sealMark(x, y, size, label) {
@@ -216,6 +217,9 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
     btn.type = "button";
     btn.setAttribute("aria-label", `${ui.goToStage} ${it.stage.id}: ${it.stage.title}`);
     btn.addEventListener("click", () => goToStage(i));
+    const tip = el("span", "progress__tip", `${it.stage.id} · ${it.stage.title}`);
+    tip.setAttribute("aria-hidden", "true"); // the button's own label already says this
+    btn.appendChild(tip);
     li.appendChild(btn);
     list.appendChild(li);
     return btn;
@@ -287,7 +291,7 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
       s += (i === 0 ? PACE.approach : PACE.travelInto[id] || PACE.travel) * vh;
       keys.push({ at: s, len: it.len, scale: zoom, z: 0, side: 0, full: 0 });
       const arrive = s;
-      s += (PACE.pauseBeforePanel[id] || 0) * vh;
+      s += (PACE.pauseAt[id] ?? PACE.pause) * vh;
       // Stage 8: pull back to the whole circle so far, beside the panel
       const pulled = id === PULLBACK_STAGE;
       const hold = pulled
@@ -303,7 +307,8 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
       segs.push({
         ...g, travelStart, arrive,
         drawStart: travelStart + tr * (i === 0 ? 0.1 : id === 9 ? 0.45 : 0.3),
-        drawEnd: id === 9 ? arrive + PACE.panelIn * vh : arrive + PACE.panelIn * vh * 0.8,
+        // painted by the time the camera stops, so the pause shows the whole picture
+        drawEnd: id === 9 ? arrive + PACE.pause * vh : arrive,
       });
     });
 
@@ -496,6 +501,10 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
     items.forEach((it, i) => placePanel(it.panel, segs[i], s));
     placePanel(finalePanel, T.fin, s);
 
+    // phones: "Read as text" steps aside whenever a panel could slide under it
+    const reading = s >= T.fin.inStart || segs.some((g) => s >= g.inStart && s <= g.outEnd);
+    readAsText.classList.toggle("is-floating", s > 0 && !reading);
+
     // progress dots + which stage's interaction is live
     let active = -1;
     if (s < T.finaleStart) {
@@ -525,14 +534,14 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
   /* ---------- Scroll wiring ---------- */
   layout();
   let trigger = null;
-  const progressPx = () => (trigger ? clamp(window.scrollY - trigger.start, 0, T.total) : 0);
+  const journeyStart = () => (trigger ? trigger.start : journey.offsetTop);
+  const progressPx = () => clamp(window.scrollY - journeyStart(), 0, T.total);
 
   if (gsap && ScrollTrigger) {
     trigger = ScrollTrigger.create({
       trigger: journey,
       start: "top top",
       end: "bottom bottom",
-      markers: debug,
       onUpdate: (self) => render(self.scroll() - self.start),
       onRefresh: (self) => render(clamp(self.scroll() - self.start, 0, T.total)),
     });
@@ -542,6 +551,7 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
     }
     gsap.ticker.add(watchFrameRate);
   } else {
+    // the animation libraries didn't load: follow the browser's own scrolling
     window.addEventListener("scroll", () => render(progressPx()), { passive: true });
   }
   render(0);
@@ -563,14 +573,14 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
 
   // Rebuild the timeline, keeping the reader at the same point in the journey.
   function relayout() {
-    const start = trigger ? trigger.start : journey.offsetTop;
+    const start = journeyStart();
     const inJourney = window.scrollY > start && window.scrollY < start + T.total;
     const frac = progressPx() / T.total;
     layout();
     if (ScrollTrigger) ScrollTrigger.refresh();
     if (lenis) lenis.resize();
     if (inJourney) {
-      const y = (trigger ? trigger.start : journey.offsetTop) + frac * T.total;
+      const y = journeyStart() + frac * T.total;
       if (lenis) lenis.scrollTo(y, { immediate: true });
       else window.scrollTo(0, y);
     }
@@ -588,8 +598,6 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
     }
     else window.scrollTo({ top: y, behavior: reducedMotion ? "auto" : "smooth" });
   }
-
-  const journeyStart = () => (trigger ? trigger.start : journey.offsetTop);
 
   function goToStage(i) {
     scrollToY(journeyStart() + T.segs[clamp(i, 0, items.length - 1)].readStart + 2);
@@ -621,6 +629,20 @@ export function initJourney({ stages, lenis, reducedMotion, debug }) {
     e.preventDefault();
   });
 
-  // timeline() exposes the scroll positions, handy when debugging in the console
-  return { render, relayout, goToStage, timeline: () => ({ ...T, start: journeyStart() }) };
+  // Tabbing to a citation further down a long panel scrolls it into view.
+  panelLayer.addEventListener("focusin", (e) => {
+    if (!e.target.matches(":focus-visible")) return; // a mouse click needs no help
+    const box = e.target.getBoundingClientRect();
+    const margin = window.innerHeight * 0.15;
+    const below = box.bottom - (window.innerHeight - margin);
+    const above = box.top - margin;
+    if (below > 0) scrollToY(window.scrollY + below);
+    else if (above < 0) scrollToY(window.scrollY + above);
+  });
+
+  // A citation jumps straight to its source, and the Back button returns here.
+  // Any smooth scroll still running would drag the page away from the jump.
+  document.addEventListener("click", (e) => {
+    if (lenis && e.target.closest('a[href^="#"]')) lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+  });
 }

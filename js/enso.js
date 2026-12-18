@@ -66,7 +66,7 @@ function radiusAt(a, t) {
   return r * (1 + 0.012 * Math.sin(3 * a + 0.7) + 0.007 * Math.sin(5 * a + 2.1)) + 60 * t ** 3;
 }
 
-/** Build the ensō. Returns { centerD, outlineD }. */
+/** Build the ensō. Returns { centerD, outlineD, dry }. */
 export function buildEnsoGeometry(samples = 540) {
   const { cx, cy } = WORLD;
   const rand = seeded(1180); // any number; change it for a differently wobbled circle
@@ -193,11 +193,10 @@ export function buildClosingStroke(samples = 60) {
   };
 }
 
-/* ---------- Stage 8: the lone ensō ----------
-   A single brush circle on blank paper, drawn the same way as the big one: a
-   heavy, rounded first touch, ink thinning as it goes round, then the brush
-   runs dry (streaks of paper show through) and lifts just past the start.
-   Coordinates fit a -130…130 box; the centerline is the drawing mask. */
+/* ---------- The small ensō inside the finale's signature seal ----------
+   Drawn the same way as the big one: a heavy, rounded first touch, ink
+   thinning as it goes round, then the brush lifts just past the start.
+   Coordinates fit a -130…130 box. Returns the outline as a path string. */
 export function buildLoneEnso(samples = 220) {
   const rand = seeded(808);
   const START = 118, SWEEP = 332;
@@ -212,7 +211,7 @@ export function buildLoneEnso(samples = 220) {
     const wobble = 1 + 0.07 * Math.sin(a * 3 + 0.4) + 0.04 * Math.sin(a * 7 + 1.9);
     return Math.max(0.6, W * press * body * lift * wobble);
   };
-  const center = [], outer = [], inner = [], normals = [];
+  const outer = [], inner = [];
   for (let i = 0; i <= samples; i++) {
     const t = i / samples;
     const a = rad(START + SWEEP * t);
@@ -223,8 +222,6 @@ export function buildLoneEnso(samples = 220) {
     const half = width(t) / 2;
     // edges fray as the ink runs out (but never wider than the stroke itself)
     const rough = (1 + 3 * Math.max(0, t - 0.65)) * Math.min(1, half / 4);
-    center.push([x, y]);
-    normals.push([nx, ny, half]);
     outer.push([x + nx * (half + jOut[i] * rough), y + ny * (half + jOut[i] * rough)]);
     inner.push([x - nx * (half + jIn[i] * rough), y - ny * (half + jIn[i] * rough)]);
   }
@@ -235,22 +232,7 @@ export function buildLoneEnso(samples = 220) {
     "L" + inner.slice().reverse().map(fmt).join("L") +
     `A${startHalf.toFixed(2)} ${startHalf.toFixed(2)} 0 0 1 ${fmt(outer[0])}Z`;
 
-  // Dry-brush streaks: paper-colored hairlines in the last stretch of the stroke
-  const streaks = [];
-  const from = Math.round(samples * 0.55);
-  for (let s = 0; s < 7; s++) {
-    const off = -0.75 + (1.5 * s) / 6 + (rand() - 0.5) * 0.15;
-    const i0 = from + Math.round(rand() * samples * 0.15);
-    const pts = [];
-    for (let i = i0; i <= samples; i++) {
-      const [nx, ny, half] = normals[i];
-      pts.push([center[i][0] + nx * off * half, center[i][1] + ny * off * half]);
-    }
-    const dash = [];
-    for (let k = 0; k < 6; k++) dash.push(Math.round(8 + rand() * 30), Math.round(3 + rand() * 12));
-    streaks.push({ d: "M" + pts.map(fmt).join("L"), width: (0.5 + rand() * 1.1).toFixed(2), dash: dash.join(" ") });
-  }
-  return { outline, center: "M" + center.map(fmt).join("L"), streaks };
+  return outline;
 }
 
 /** Angle (degrees, unwrapped so it only increases) of a world point around the center. */
